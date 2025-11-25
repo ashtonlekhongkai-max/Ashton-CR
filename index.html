@@ -1,0 +1,671 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Clash Royale Style Game</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Arial Black', Arial, sans-serif;
+            background: linear-gradient(180deg, #1a4d2e 0%, #2d6a4f 50%, #8b4513 100%);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            overflow: hidden;
+            margin: 0;
+            padding: 0;
+        }
+        
+        #gameContainer {
+            position: relative;
+            width: 100vw;
+            height: 100vh;
+            background: linear-gradient(180deg, #3498db 0%, #52b788 30%, #d4a574 70%, #8b4513 100%);
+            overflow: hidden;
+        }
+        
+        #arena {
+            width: 100%;
+            height: 100%;
+            position: relative;
+        }
+        
+        .divider {
+            position: absolute;
+            width: 100%;
+            height: 2px;
+            background: rgba(255,255,255,0.3);
+            top: 50%;
+            transform: translateY(-50%);
+            z-index: 1;
+        }
+        
+        .tower {
+            position: absolute;
+            width: 60px;
+            height: 80px;
+            background: linear-gradient(135deg, #7f8c8d 0%, #95a5a6 100%);
+            border: 3px solid #34495e;
+            border-radius: 8px 8px 0 0;
+            cursor: default;
+            transition: all 0.2s;
+        }
+        
+        .tower::before {
+            content: '';
+            position: absolute;
+            top: -15px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 40px;
+            height: 20px;
+            background: #c0392b;
+            border-radius: 50% 50% 0 0;
+        }
+        
+        .tower.player {
+            background: linear-gradient(135deg, #3498db 0%, #5dade2 100%);
+        }
+        
+        .tower.player::before {
+            background: #2980b9;
+        }
+        
+        .tower.enemy {
+            background: linear-gradient(135deg, #e74c3c 0%, #ec7063 100%);
+        }
+        
+        .tower.enemy::before {
+            background: #c0392b;
+        }
+        
+        #playerKingTower {
+            left: 50%;
+            bottom: 20px;
+            transform: translateX(-50%);
+        }
+        
+        #playerLeftTower {
+            left: 20px;
+            bottom: 100px;
+        }
+        
+        #playerRightTower {
+            right: 20px;
+            bottom: 100px;
+        }
+        
+        #enemyKingTower {
+            left: 50%;
+            top: 20px;
+            transform: translateX(-50%);
+        }
+        
+        #enemyLeftTower {
+            left: 20px;
+            top: 100px;
+        }
+        
+        #enemyRightTower {
+            right: 20px;
+            top: 100px;
+        }
+        
+        .hp-bar {
+            position: absolute;
+            bottom: -8px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 50px;
+            height: 6px;
+            background: rgba(0,0,0,0.3);
+            border-radius: 3px;
+            overflow: hidden;
+        }
+        
+        .hp-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #2ecc71 0%, #27ae60 100%);
+            transition: width 0.3s;
+        }
+        
+        .unit {
+            position: absolute;
+            width: 30px;
+            height: 30px;
+            border-radius: 50%;
+            border: 2px solid;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 16px;
+            cursor: default;
+            transition: all 0.1s;
+        }
+        
+        .unit.player {
+            background: #3498db;
+            border-color: #2980b9;
+        }
+        
+        .unit.enemy {
+            background: #e74c3c;
+            border-color: #c0392b;
+        }
+        
+        #cardDeck {
+            position: absolute;
+            bottom: 10px;
+            left: 50%;
+            transform: translateX(-50%);
+            display: flex;
+            gap: 8px;
+            padding: 10px;
+            background: rgba(0,0,0,0.7);
+            border-radius: 12px;
+            z-index: 100;
+        }
+        
+        .card {
+            width: 70px;
+            height: 90px;
+            background: linear-gradient(135deg, #8e44ad 0%, #9b59b6 100%);
+            border: 3px solid #6c3483;
+            border-radius: 8px;
+            cursor: pointer;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: space-around;
+            padding: 5px;
+            transition: all 0.2s;
+            position: relative;
+        }
+        
+        .card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 5px 15px rgba(142,68,173,0.5);
+        }
+        
+        .card.selected {
+            transform: translateY(-10px);
+            box-shadow: 0 0 20px #f39c12;
+            border-color: #f39c12;
+        }
+        
+        .card.disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+        
+        .card-icon {
+            font-size: 28px;
+        }
+        
+        .card-cost {
+            position: absolute;
+            top: -8px;
+            right: -8px;
+            background: #e67e22;
+            color: white;
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 12px;
+            font-weight: bold;
+            border: 2px solid #d35400;
+        }
+        
+        #elixirBar {
+            position: absolute;
+            bottom: 110px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 200px;
+            text-align: center;
+            z-index: 100;
+        }
+        
+        .elixir-container {
+            width: 100%;
+            height: 20px;
+            background: rgba(0,0,0,0.7);
+            border-radius: 10px;
+            overflow: hidden;
+            margin-bottom: 5px;
+        }
+        
+        .elixir-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #9b59b6 0%, #e91e63 100%);
+            transition: width 0.3s;
+        }
+        
+        .elixir-text {
+            color: white;
+            font-size: 14px;
+            font-weight: bold;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.8);
+        }
+        
+        #gameInfo {
+            position: absolute;
+            top: 10px;
+            left: 50%;
+            transform: translateX(-50%);
+            display: flex;
+            gap: 40px;
+            z-index: 100;
+        }
+        
+        .score {
+            background: rgba(0,0,0,0.7);
+            padding: 8px 15px;
+            border-radius: 8px;
+            color: white;
+            font-size: 18px;
+            font-weight: bold;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.8);
+        }
+        
+        .player-score {
+            color: #3498db;
+        }
+        
+        .enemy-score {
+            color: #e74c3c;
+        }
+        
+        .projectile {
+            position: absolute;
+            width: 8px;
+            height: 8px;
+            background: #f39c12;
+            border-radius: 50%;
+            box-shadow: 0 0 10px #f39c12;
+        }
+        
+        #gameOver {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: rgba(0,0,0,0.9);
+            padding: 30px;
+            border-radius: 15px;
+            text-align: center;
+            z-index: 200;
+            display: none;
+        }
+        
+        #gameOver h2 {
+            color: white;
+            font-size: 36px;
+            margin-bottom: 20px;
+        }
+        
+        #gameOver button {
+            padding: 12px 30px;
+            font-size: 18px;
+            background: #27ae60;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: bold;
+        }
+        
+        #gameOver button:hover {
+            background: #2ecc71;
+        }
+    </style>
+</head>
+<body>
+    <div id="gameContainer">
+        <div id="arena">
+            <div class="divider"></div>
+            
+            <div id="gameInfo">
+                <div class="score"><span class="enemy-score">👑 <span id="enemyScore">3</span></span></div>
+                <div class="score"><span class="player-score">👑 <span id="playerScore">3</span></span></div>
+            </div>
+            
+            <!-- Enemy Towers -->
+            <div class="tower enemy" id="enemyKingTower">
+                <div class="hp-bar"><div class="hp-fill" style="width: 100%"></div></div>
+            </div>
+            <div class="tower enemy" id="enemyLeftTower">
+                <div class="hp-bar"><div class="hp-fill" style="width: 100%"></div></div>
+            </div>
+            <div class="tower enemy" id="enemyRightTower">
+                <div class="hp-bar"><div class="hp-fill" style="width: 100%"></div></div>
+            </div>
+            
+            <!-- Player Towers -->
+            <div class="tower player" id="playerKingTower">
+                <div class="hp-bar"><div class="hp-fill" style="width: 100%"></div></div>
+            </div>
+            <div class="tower player" id="playerLeftTower">
+                <div class="hp-bar"><div class="hp-fill" style="width: 100%"></div></div>
+            </div>
+            <div class="tower player" id="playerRightTower">
+                <div class="hp-bar"><div class="hp-fill" style="width: 100%"></div></div>
+            </div>
+        </div>
+        
+        <div id="elixirBar">
+            <div class="elixir-container">
+                <div class="elixir-fill" style="width: 100%"></div>
+            </div>
+            <div class="elixir-text">⚡ <span id="elixirCount">10</span>/10</div>
+        </div>
+        
+        <div id="cardDeck">
+            <div class="card" data-unit="knight" data-cost="3">
+                <div class="card-cost">3</div>
+                <div class="card-icon">🛡️</div>
+            </div>
+            <div class="card" data-unit="archer" data-cost="2">
+                <div class="card-cost">2</div>
+                <div class="card-icon">🏹</div>
+            </div>
+            <div class="card" data-unit="giant" data-cost="5">
+                <div class="card-cost">5</div>
+                <div class="card-icon">💪</div>
+            </div>
+            <div class="card" data-unit="wizard" data-cost="4">
+                <div class="card-cost">4</div>
+                <div class="card-icon">🔮</div>
+            </div>
+        </div>
+        
+        <div id="gameOver">
+            <h2 id="gameResult"></h2>
+            <button onclick="location.reload()">Play Again</button>
+        </div>
+    </div>
+    
+    <script>
+        const arena = document.getElementById('arena');
+        const elixirFill = document.querySelector('.elixir-fill');
+        const elixirCount = document.getElementById('elixirCount');
+        const cards = document.querySelectorAll('.card');
+        
+        let elixir = 10;
+        let maxElixir = 10;
+        let selectedCard = null;
+        let units = [];
+        let projectiles = [];
+        let towers = {
+            playerKing: { hp: 2000, maxHp: 2000, el: document.getElementById('playerKingTower'), active: true },
+            playerLeft: { hp: 1000, maxHp: 1000, el: document.getElementById('playerLeftTower'), active: true },
+            playerRight: { hp: 1000, maxHp: 1000, el: document.getElementById('playerRightTower'), active: true },
+            enemyKing: { hp: 2000, maxHp: 2000, el: document.getElementById('enemyKingTower'), active: true },
+            enemyLeft: { hp: 1000, maxHp: 1000, el: document.getElementById('enemyLeftTower'), active: true },
+            enemyRight: { hp: 1000, maxHp: 1000, el: document.getElementById('enemyRightTower'), active: true }
+        };
+        
+        const unitTypes = {
+            knight: { icon: '⚔️', hp: 200, damage: 40, speed: 1.5, range: 40, attackSpeed: 1000 },
+            archer: { icon: '🏹', hp: 80, damage: 25, speed: 2, range: 150, attackSpeed: 800 },
+            giant: { icon: '👹', hp: 400, damage: 60, speed: 0.8, range: 40, attackSpeed: 1500 },
+            wizard: { icon: '🧙', hp: 100, damage: 50, speed: 1.8, range: 180, attackSpeed: 1200 }
+        };
+        
+        // Card selection
+        cards.forEach(card => {
+            card.addEventListener('click', () => {
+                const cost = parseInt(card.dataset.cost);
+                if (elixir >= cost) {
+                    cards.forEach(c => c.classList.remove('selected'));
+                    card.classList.add('selected');
+                    selectedCard = card;
+                }
+            });
+        });
+        
+        // Deploy units
+        arena.addEventListener('click', (e) => {
+            if (!selectedCard) return;
+            
+            const cost = parseInt(selectedCard.dataset.cost);
+            if (elixir < cost) return;
+            
+            const rect = arena.getBoundingClientRect();
+            const x = e.clientX - rect.left;
+            const y = e.clientY - rect.top;
+            
+            // Only allow deployment in player's half
+            if (y > rect.height / 2) {
+                spawnUnit(x, y, selectedCard.dataset.unit, 'player');
+                elixir -= cost;
+                updateElixir();
+                selectedCard.classList.remove('selected');
+                selectedCard = null;
+            }
+        });
+        
+        function spawnUnit(x, y, type, team) {
+            const unitData = unitTypes[type];
+            const unit = document.createElement('div');
+            unit.className = `unit ${team}`;
+            unit.textContent = unitData.icon;
+            unit.style.left = x + 'px';
+            unit.style.top = y + 'px';
+            arena.appendChild(unit);
+            
+            units.push({
+                el: unit,
+                x: x,
+                y: y,
+                team: team,
+                type: type,
+                hp: unitData.hp,
+                maxHp: unitData.hp,
+                damage: unitData.damage,
+                speed: unitData.speed,
+                range: unitData.range,
+                attackSpeed: unitData.attackSpeed,
+                lastAttack: 0,
+                target: null
+            });
+        }
+        
+        function updateElixir() {
+            elixirCount.textContent = Math.floor(elixir);
+            elixirFill.style.width = (elixir / maxElixir * 100) + '%';
+            
+            cards.forEach(card => {
+                const cost = parseInt(card.dataset.cost);
+                if (elixir < cost) {
+                    card.classList.add('disabled');
+                } else {
+                    card.classList.remove('disabled');
+                }
+            });
+        }
+        
+        function findTarget(unit) {
+            const rect = arena.getBoundingClientRect();
+            let closest = null;
+            let minDist = Infinity;
+            
+            // Check towers
+            for (let key in towers) {
+                const tower = towers[key];
+                if (!tower.active) continue;
+                
+                const isEnemy = (unit.team === 'player' && key.startsWith('enemy')) ||
+                               (unit.team === 'enemy' && key.startsWith('player'));
+                
+                if (isEnemy) {
+                    const towerRect = tower.el.getBoundingClientRect();
+                    const tx = towerRect.left - rect.left + towerRect.width / 2;
+                    const ty = towerRect.top - rect.top + towerRect.height / 2;
+                    const dist = Math.hypot(tx - unit.x, ty - unit.y);
+                    
+                    if (dist < minDist) {
+                        minDist = dist;
+                        closest = { type: 'tower', key: key, x: tx, y: ty };
+                    }
+                }
+            }
+            
+            // Check units
+            units.forEach(other => {
+                if (other !== unit && other.team !== unit.team) {
+                    const dist = Math.hypot(other.x - unit.x, other.y - unit.y);
+                    if (dist < minDist) {
+                        minDist = dist;
+                        closest = { type: 'unit', ref: other, x: other.x, y: other.y };
+                    }
+                }
+            });
+            
+            return closest;
+        }
+        
+        function updateUnits() {
+            const now = Date.now();
+            
+            units.forEach((unit, idx) => {
+                unit.target = findTarget(unit);
+                
+                if (unit.target) {
+                    const dist = Math.hypot(unit.target.x - unit.x, unit.target.y - unit.y);
+                    
+                    if (dist <= unit.range) {
+                        // Attack
+                        if (now - unit.lastAttack >= unit.attackSpeed) {
+                            unit.lastAttack = now;
+                            
+                            if (unit.target.type === 'tower') {
+                                damageTower(unit.target.key, unit.damage);
+                            } else if (unit.target.type === 'unit') {
+                                damageUnit(unit.target.ref, unit.damage);
+                            }
+                            
+                            // Create projectile for ranged units
+                            if (unit.range > 50) {
+                                createProjectile(unit.x, unit.y, unit.target.x, unit.target.y);
+                            }
+                        }
+                    } else {
+                        // Move towards target
+                        const angle = Math.atan2(unit.target.y - unit.y, unit.target.x - unit.x);
+                        unit.x += Math.cos(angle) * unit.speed;
+                        unit.y += Math.sin(angle) * unit.speed;
+                        unit.el.style.left = unit.x + 'px';
+                        unit.el.style.top = unit.y + 'px';
+                    }
+                }
+            });
+            
+            // Remove dead units
+            units = units.filter(unit => {
+                if (unit.hp <= 0) {
+                    unit.el.remove();
+                    return false;
+                }
+                return true;
+            });
+        }
+        
+        function damageUnit(unit, damage) {
+            unit.hp -= damage;
+        }
+        
+        function damageTower(key, damage) {
+            const tower = towers[key];
+            tower.hp -= damage;
+            if (tower.hp < 0) tower.hp = 0;
+            
+            const hpFill = tower.el.querySelector('.hp-fill');
+            hpFill.style.width = (tower.hp / tower.maxHp * 100) + '%';
+            
+            if (tower.hp <= 0 && tower.active) {
+                tower.active = false;
+                tower.el.style.opacity = '0.3';
+                updateScore(key);
+            }
+        }
+        
+        function updateScore(towerKey) {
+            if (towerKey.startsWith('player')) {
+                const current = parseInt(document.getElementById('playerScore').textContent);
+                document.getElementById('playerScore').textContent = current - 1;
+                if (towerKey === 'playerKing') endGame(false);
+            } else {
+                const current = parseInt(document.getElementById('enemyScore').textContent);
+                document.getElementById('enemyScore').textContent = current - 1;
+                if (towerKey === 'enemyKing') endGame(true);
+            }
+        }
+        
+        function createProjectile(x1, y1, x2, y2) {
+            const proj = document.createElement('div');
+            proj.className = 'projectile';
+            proj.style.left = x1 + 'px';
+            proj.style.top = y1 + 'px';
+            arena.appendChild(proj);
+            
+            projectiles.push({ el: proj, x: x1, y: y1, tx: x2, ty: y2, speed: 5 });
+        }
+        
+        function updateProjectiles() {
+            projectiles = projectiles.filter(proj => {
+                const angle = Math.atan2(proj.ty - proj.y, proj.tx - proj.x);
+                proj.x += Math.cos(angle) * proj.speed;
+                proj.y += Math.sin(angle) * proj.speed;
+                proj.el.style.left = proj.x + 'px';
+                proj.el.style.top = proj.y + 'px';
+                
+                const dist = Math.hypot(proj.tx - proj.x, proj.ty - proj.y);
+                if (dist < 10) {
+                    proj.el.remove();
+                    return false;
+                }
+                return true;
+            });
+        }
+        
+        function enemyAI() {
+            if (Math.random() < 0.02 && elixir >= 3) {
+                const rect = arena.getBoundingClientRect();
+                const types = ['knight', 'archer', 'giant', 'wizard'];
+                const type = types[Math.floor(Math.random() * types.length)];
+                const x = Math.random() * (rect.width - 100) + 50;
+                const y = Math.random() * (rect.height / 2 - 100) + 50;
+                spawnUnit(x, y, type, 'enemy');
+            }
+        }
+        
+        function endGame(playerWon) {
+            document.getElementById('gameResult').textContent = playerWon ? 'VICTORY!' : 'DEFEAT';
+            document.getElementById('gameResult').style.color = playerWon ? '#2ecc71' : '#e74c3c';
+            document.getElementById('gameOver').style.display = 'block';
+        }
+        
+        // Game loop
+        setInterval(() => {
+            if (elixir < maxElixir) {
+                elixir += 0.1;
+                updateElixir();
+            }
+            updateUnits();
+            updateProjectiles();
+            enemyAI();
+        }, 100);
+    </script>
+</body>
+</html>
